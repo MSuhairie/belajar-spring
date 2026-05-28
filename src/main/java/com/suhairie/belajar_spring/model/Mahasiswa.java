@@ -1,5 +1,7 @@
 package com.suhairie.belajar_spring.model;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import jakarta.persistence.Entity;
@@ -7,6 +9,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +31,16 @@ public class Mahasiswa {
     @NotNull(message = "Jurusan tidak boleh kosong")
     private Jurusan jurusan;
 
-    private String foto; 
+    private String foto;
+    
+    @ManyToMany
+    @JoinTable(
+        name = "mahasiswa_matkul",
+        joinColumns = @JoinColumn(name = "mahasiswa_id"),
+        inverseJoinColumns = @JoinColumn(name = "matkul_id")
+    )
+    @JsonIgnoreProperties("mahasiswas")
+    private List<MataKuliah> mataKuliahs;
 
     public Mahasiswa() {}
 
@@ -42,4 +55,7 @@ public class Mahasiswa {
 
     public String getFoto() { return foto; }
     public void setFoto(String foto) { this.foto = foto; }
+
+    public List<MataKuliah> getMataKuliahs() { return mataKuliahs; }
+    public void setMataKuliahs(List<MataKuliah> mataKuliahs) { this.mataKuliahs = mataKuliahs; }
 }

@@ -6,18 +6,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.suhairie.belajar_spring.exception.ResourceNotFoundException;
+import com.suhairie.belajar_spring.dto.MahasiswaDTO;
 import com.suhairie.belajar_spring.model.ApiResponse;
 import com.suhairie.belajar_spring.model.Mahasiswa;
-import com.suhairie.belajar_spring.repository.MahasiswaRepository;
+import com.suhairie.belajar_spring.service.MahasiswaService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,42 +27,32 @@ import org.springframework.web.bind.annotation.PutMapping;
 public class MahasiswaController {
 
     @Autowired
-    private MahasiswaRepository mahasiswaRepository;
+    private MahasiswaService mahasiswaService;
 
     @GetMapping
     public ApiResponse getAll() {
-        List<Mahasiswa> list = mahasiswaRepository.findAll();
+        List<MahasiswaDTO> list = mahasiswaService.getAll();
         return new ApiResponse("success", "Data berhasil diambil", list);
     }
 
     @GetMapping("/{id}")
     public ApiResponse getById(@PathVariable Integer id) {
-        Mahasiswa mahasiswa = mahasiswaRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Mahasiswa dengan id " + id + " tidak ditemukan"));
-        return new ApiResponse("success", "Data ditemukan", mahasiswa);
+        return new ApiResponse("success", "Data ditemukan", mahasiswaService.getById(id));
     }
 
     @PostMapping
     public ApiResponse tambah(@Valid @RequestBody Mahasiswa mahasiswa) {
-        Mahasiswa saved = mahasiswaRepository.save(mahasiswa);
-        return new ApiResponse("success", "Data Berhasil ditambah", saved);
+        return new ApiResponse("success", "Data Berhasil ditambah", mahasiswaService.tambah(mahasiswa));
     }
 
     @PutMapping("/{id}")
     public ApiResponse update(@PathVariable Integer id, @Valid @RequestBody Mahasiswa mahasiswa) {
-        if (!mahasiswaRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Mahasiswa dengan id " + id + " tidak ditemukan");
-        }
-        mahasiswa.setId(id);
-        Mahasiswa updated = mahasiswaRepository.save(mahasiswa);
-        return new ApiResponse("success", "Data berhasil diupdate", updated);
+        return new ApiResponse("success", "Data berhasil diupdate", mahasiswaService.update(id, mahasiswa));
     }
 
     @DeleteMapping("/{id}")
     public ApiResponse hapus(@PathVariable Integer id) {
-        if (!mahasiswaRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Mahasiswa dengan id " + id + " tidak ditemukan");
-        }
-        mahasiswaRepository.deleteById(id);
+        mahasiswaService.hapus(id);
         return new ApiResponse("success", "Data berhasil dihapus", null);
     }
 
@@ -76,13 +63,15 @@ public class MahasiswaController {
         @RequestParam(defaultValue = "id") String sortBy,
         @RequestParam(defaultValue = "asc") String direction
     ) {
-        Sort sort = direction.equalsIgnoreCase("desc") 
-            ? Sort.by(sortBy).descending() 
-            : Sort.by(sortBy).ascending();
-        
-        Pageable pageable = PageRequest.of(page, size, sort);
-        Page<Mahasiswa> result = mahasiswaRepository.findAll(pageable);
-
+        Page<MahasiswaDTO> result = mahasiswaService.getAllPaged(page, size, sortBy, direction);
         return new ApiResponse("success", "Data berhasil diambil", result);
+    }
+
+    @PostMapping("/{mahasiswaId}/matkul/{matkulId}")
+    public ApiResponse daftarMatkul(
+            @PathVariable Integer mahasiswaId,
+            @PathVariable Integer matkulId) {
+        return new ApiResponse("success", "Berhasil daftar mata kuliah",
+            mahasiswaService.daftarMatkul(mahasiswaId, matkulId));
     }
 }
